@@ -1,10 +1,12 @@
-# app.py
+# main.py
 # Project: BremSpec
 # Author: James Taylor
 # Date: October 2023
 
+import logging
+from pathlib import Path
+
 import streamlit as st
-# print("Streamlit version:", st.__version__)
 
 # Import UI components
 from ui.ui_options_and_styles import MODALITIES, PLOT_STYLES
@@ -12,34 +14,14 @@ from ui.panel_left import render_panel_left
 from ui.panel_right import render_panel_right
 from ui.panel_centre import render_panel_centre
 
-# --- Fragments: only these parts re-run when their widgets change ---
-
-@st.fragment
-def left_and_plot(left_area, plot_area, modalities, PLOT_STYLES):
-    with left_area.container():
-        left = render_panel_left(modalities=MODALITIES)
-    st.session_state["left"] = left  # share with other fragments
-
-    # Only draw if right panel has run at least once
-    right = st.session_state.get("right")
-    if right:
-        with plot_area.container():
-            render_panel_centre(left, right, PLOT_STYLES)
-
-
-@st.fragment
-def right_and_plot(right_area, plot_area, data_dir, PLOT_STYLES):
-    left = st.session_state.get("left")
-    # If left hasn't run yet, we can't render right (needs filters/modality)
-    with right_area.container():
-        if not left:
-            st.info("Select modality and technique first.")
-            return
-        right = render_panel_right(filters=left["filters"], data_dir=data_dir, modality=left["modality"])
-    st.session_state["right"] = right
-
-    with plot_area.container():
-        render_panel_centre(left, right, PLOT_STYLES)
+# --- Logging: configure once for the whole app ---
+logger = logging.getLogger("bremspec")
+if not logger.handlers:
+    Path("logs").mkdir(exist_ok=True)
+    _handler = logging.FileHandler("logs/bremspec.log")
+    _handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    logger.addHandler(_handler)
+    logger.setLevel(logging.INFO)
 
 # Set data directory
 data_dir = "./data" # Works with GitHub

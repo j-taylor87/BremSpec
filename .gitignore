@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+backups/
+DEPRECATED/
+logs/
+0

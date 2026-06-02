@@ -315,24 +315,27 @@ def render_panel_centre(left: dict, right: dict, plot_styles: list[str]) -> None
         eff_energy_scatter, hvl_scatter = calculate_effective_energy_and_hvl(
             scatter_energy, scatter_flux_scaled, scatter_mass_atten_interp, scatter_density
         )
-        y_eff_sc = np.interp(eff_energy_scatter, scatter_energy, scatter_flux_scaled)
+        if not (np.isfinite(eff_energy_scatter) and np.isfinite(hvl_scatter)):
+            st.warning("Effective energy / HVL unavailable for this configuration")
+        else:
+            y_eff_sc = np.interp(eff_energy_scatter, scatter_energy, scatter_flux_scaled)
 
-        fig.add_shape(
-            type="line",
-            x0=eff_energy_scatter, x1=eff_energy_scatter,
-            y0=0, y1=y_eff_sc,
-            line=dict(color="darkorange", width=1.8, dash="dot"),
-        )
-        fig.add_annotation(
-            x=eff_energy_scatter,
-            y=y_eff_sc,
-            text=(f"E<sub>eff</sub> (scatter) = {eff_energy_scatter:.2f} keV<br>"
-                    f"HVL = {hvl_scatter*10:.2f} mm {scatter_material}"),
-            showarrow=False,
-            xshift=0,
-            yshift=30,
-            font=dict(color="orange", size=16),
-        )
+            fig.add_shape(
+                type="line",
+                x0=eff_energy_scatter, x1=eff_energy_scatter,
+                y0=0, y1=y_eff_sc,
+                line=dict(color="darkorange", width=1.8, dash="dot"),
+            )
+            fig.add_annotation(
+                x=eff_energy_scatter,
+                y=y_eff_sc,
+                text=(f"E<sub>eff</sub> (scatter) = {eff_energy_scatter:.2f} keV<br>"
+                        f"HVL = {hvl_scatter*10:.2f} mm {scatter_material}"),
+                showarrow=False,
+                xshift=0,
+                yshift=30,
+                font=dict(color="orange", size=16),
+            )
 
     # ---- render plot ----
     fig.update_layout(uirevision="main-spectrum")  # constant; never tied to sliders

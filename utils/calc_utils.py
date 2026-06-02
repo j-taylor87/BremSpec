@@ -152,35 +152,6 @@ def add_characteristic_peaks(
 
     return energy_combined, flux_combined, annotations_output
 
-# def calculate_auc_percentage(energy_flux_normalised_filtered, energy_valid, energy_lower_bound, energy_upper_bound, tube_voltage_max):
-#     """
-#     Calculate the AUC percentage for a filtered energy spectrum within a specified energy range.
-
-#     Parameters:
-#     energy_flux_normalised_filtered (numpy.ndarray): normalised filtered energy flux.
-#     energy_valid (numpy.ndarray): Valid energy values.
-#     energy_lower_bound (float): Lower bound of the energy range of interest.
-#     energy_upper_bound (float): Upper bound of the energy range of interest.
-#     tube_voltage_max (float): Maximum tube voltage.
-
-#     Returns:
-#     auc_percentage (float): AUC percentage within the specified energy range.
-#     """
-#     # Indices for the energy range of interest
-#     lower_index = np.searchsorted(energy_valid, energy_lower_bound, side="left")
-#     upper_index = np.searchsorted(energy_valid, energy_upper_bound, side="right")
-
-#     # Calculate the AUC for the unfiltered spectrum at maximum technique factor values
-#     auc_unfiltered = 0.5 * tube_voltage_max * 1.0
-
-#     # Calculate AUC within the specified energy range
-#     auc = np.trapezoid(energy_flux_normalised_filtered[lower_index:upper_index], energy_valid[lower_index:upper_index])
-
-#     # Calculate AUC percentage
-#     auc_percentage = (auc / auc_unfiltered) * 100
-
-#     return auc_percentage
-
 def calculate_auc_percentage(energy_flux_normalised_filtered,
                              energy_valid,
                              energy_lower_bound,
@@ -304,7 +275,12 @@ def calculate_effective_energy_and_hvl(energy_valid, spectrum, mu_en_array, dens
     #    the transmission drops to 50% (the formal HVL definition).
     #    Why brentq? It is robust for 1D root finding on monotonic, smooth functions like this.
     #    The brackets [1e-6, 10.0] are chosen to cover possible HVLs (in cm); adjust if your beam/filter is non-standard.
-    t_hvl = brentq(lambda t: transmission_poly(t) - 0.5, 1e-6, 10.0)
+    #    If the transmission curve never crosses 0.5 within the bracket (e.g. a 0 mm filter),
+    #    brentq raises ValueError; return NaN sentinels so the caller can skip the annotation.
+    try:
+        t_hvl = brentq(lambda t: transmission_poly(t) - 0.5, 1e-6, 10.0)
+    except ValueError:
+        return np.nan, np.nan
 
     # 4. For every energy, compute the monoenergetic HVL: t = ln(2)/μ
     #    This array maps each energy to the thickness that would reduce intensity by half
@@ -324,6 +300,10 @@ def calculate_mean_energy(energy_valid, energy_flux_normalised_filtered):
     # Calculate the total flux
     total_flux = np.trapezoid(energy_flux_normalised_filtered, energy_valid)
 
+    # Guard against an all-zero spectrum (avoids inf/nan flowing into np.interp/annotations)
+    if not np.isfinite(total_flux) or np.isclose(total_flux, 0.0):
+        return np.nan
+
     # Calculate the weighted mean of the energy values
     mean_energy = np.trapezoid(energy_flux_normalised_filtered * energy_valid, energy_valid) / total_flux
 
@@ -331,11 +311,16 @@ def calculate_mean_energy(energy_valid, energy_flux_normalised_filtered):
 
 def calculate_median_energy(energy_valid, energy_flux_normalised_filtered):
 
+    # Guard against an all-zero spectrum (avoids inf/nan flowing into the cumulative normalisation)
+    total_flux = np.trapezoid(energy_flux_normalised_filtered, energy_valid)
+    if not np.isfinite(total_flux) or np.isclose(total_flux, 0.0):
+        return np.nan
+
     # Calculate the cumulative sum of the energy fluxes
     cumulative_energy_flux = np.cumsum(energy_flux_normalised_filtered * np.diff(energy_valid, prepend=0))
 
     # Normalise by the total AUC
-    normalised_cumulative_energy_flux = cumulative_energy_flux / np.trapezoid(energy_flux_normalised_filtered, energy_valid)
+    normalised_cumulative_energy_flux = cumulative_energy_flux / total_flux
 
     # Find the index for median energy
     indices = np.where(normalised_cumulative_energy_flux >= 0.5)[0]

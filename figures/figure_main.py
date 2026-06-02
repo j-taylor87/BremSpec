@@ -1,5 +1,6 @@
 # figure.py
 import numpy as np
+import streamlit as st
 import plotly.graph_objects as go
 # import matplotlib.colors as mcolors
 from scipy.interpolate import PchipInterpolator
@@ -215,26 +216,31 @@ def build_spectrum_figure(
         eff_e, t_hvl = calculate_effective_energy_and_hvl(
             energy_valid, energy_flux_normalised_filtered, mass_atten_coeff_1_valid, filter_1_density
         )
-        eff_y = float(np.interp(eff_e, plot_x, plot_y))
-        fig.add_shape(type="line", x0=eff_e, x1=eff_e, y0=0, y1=eff_y, line=dict(color="blue", width=1.8, dash="dash"))
-        fig.add_annotation(
-            x=eff_e, y=eff_y * 1.25,
-            text=(f"E<sub>eff</sub> = {eff_e:.2f} keV<br>HVL = {t_hvl*10:.2f} mm {filter_1_material}"),
-            showarrow=False, font=dict(color="blue", size=18)
-        )
+        if not (np.isfinite(eff_e) and np.isfinite(t_hvl)):
+            st.warning("Effective energy / HVL unavailable for this configuration")
+        else:
+            eff_y = float(np.interp(eff_e, plot_x, plot_y))
+            fig.add_shape(type="line", x0=eff_e, x1=eff_e, y0=0, y1=eff_y, line=dict(color="blue", width=1.8, dash="dash"))
+            fig.add_annotation(
+                x=eff_e, y=eff_y * 1.25,
+                text=(f"E<sub>eff</sub> = {eff_e:.2f} keV<br>HVL = {t_hvl*10:.2f} mm {filter_1_material}"),
+                showarrow=False, font=dict(color="blue", size=18)
+            )
 
     # median / mean / peak lines (heights from the smoothed curve for clean visuals)
     if show_median_energy:
         med_e = calculate_median_energy(energy_valid, energy_flux_normalised_filtered)
-        med_y = float(np.interp(med_e, plot_x, plot_y))
-        fig.add_shape(type="line", x0=med_e, x1=med_e, y0=0, y1=med_y, line=dict(color="green", width=2, dash="dash"))
-        fig.add_annotation(x=med_e, y=med_y / 2, text=f"E<sub>η</sub> = {med_e:.2f} keV", showarrow=False, font=dict(color="green", size=16))
+        if med_e is not None and np.isfinite(med_e):
+            med_y = float(np.interp(med_e, plot_x, plot_y))
+            fig.add_shape(type="line", x0=med_e, x1=med_e, y0=0, y1=med_y, line=dict(color="green", width=2, dash="dash"))
+            fig.add_annotation(x=med_e, y=med_y / 2, text=f"E<sub>η</sub> = {med_e:.2f} keV", showarrow=False, font=dict(color="green", size=16))
 
     if show_mean_energy:
         mean_e = calculate_mean_energy(energy_valid, energy_flux_normalised_filtered)
-        mean_y = float(np.interp(mean_e, plot_x, plot_y))
-        fig.add_shape(type="line", x0=mean_e, x1=mean_e, y0=0, y1=mean_y, line=dict(color="blueviolet", width=3, dash="dot"))
-        fig.add_annotation(x=mean_e, y=mean_y / 8, text=f"E<sub>μ</sub> = {mean_e:.2f} keV", showarrow=False, font=dict(color="blueviolet", size=16))
+        if np.isfinite(mean_e):
+            mean_y = float(np.interp(mean_e, plot_x, plot_y))
+            fig.add_shape(type="line", x0=mean_e, x1=mean_e, y0=0, y1=mean_y, line=dict(color="blueviolet", width=3, dash="dot"))
+            fig.add_annotation(x=mean_e, y=mean_y / 8, text=f"E<sub>μ</sub> = {mean_e:.2f} keV", showarrow=False, font=dict(color="blueviolet", size=16))
 
     if show_peak_energy:
         peak_e = calculate_peak_energy(energy_valid, energy_flux_normalised_filtered)

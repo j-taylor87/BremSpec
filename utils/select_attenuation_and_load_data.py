@@ -254,7 +254,8 @@ def select_attenuation(filter_number, filter_material_selection, data_dir, modal
 
     else:
         st.warning("Select a valid filter material")
-        return None, None, None, None
+        # Callers unpack 5 values; keep the arity consistent to avoid a latent ValueError.
+        return None, None, None, None, None
 
     # Load data using the cached function
     energy_base_array, mass_atten_coeff_cm2_g = load_data(data_dir, file_name)
