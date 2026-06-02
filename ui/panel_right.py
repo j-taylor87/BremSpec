@@ -1,4 +1,5 @@
 # panel_right.py
+"""Right panel: anode target, attenuator material selection, and overlay controls."""
 
 import streamlit as st
 from utils.select_attenuation_and_load_data import select_attenuation
@@ -16,7 +17,6 @@ def render_panel_right(filters: list[str], data_dir: str, modality: str) -> dict
     default_filter_1 = filters[0]
     default_filter_2 = filters[1]
     default_filter_3 = filters[2]
-    default_attenuation_4 = filters[2]  # kept for parity with original
 
     # Find the indices of the default values
     default_index_1 = filters.index(default_filter_1) if default_filter_1 in filters else 0
@@ -58,14 +58,10 @@ def render_panel_right(filters: list[str], data_dir: str, modality: str) -> dict
         1, filter_material_selection_1, data_dir, modality, colour_material_1
     )
 
-    # Determine a default value for the second filter that isn't the same as the first (kept for parity)
-    default_for_second_filter = filters[1] if filter_1_material == filters[0] else filters[0]
     energy_base_array_2, mass_atten_coeff_2, filter_2_material, filter_2_density, filter_2_thickness = select_attenuation(
         2, filter_material_selection_2, data_dir, modality, colour_material_2
     )
 
-    # Determine a default value for the third filter that isn't the same as the first or second (kept for parity)
-    default_for_third_filter = filters[2] if filter_1_material == filters[0] else filters[0]
     energy_base_array_3, mass_atten_coeff_3, filter_3_material, filter_3_density, filter_3_thickness = select_attenuation(
         3, filter_material_selection_3, data_dir, modality, colour_material_3
     )

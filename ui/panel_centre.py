@@ -1,4 +1,5 @@
 # panel_centre.py
+"""Centre panel: computes the filtered spectrum and renders the main and secondary figures."""
 import numpy as np
 import streamlit as st
 from scipy.interpolate import interp1d
@@ -214,13 +215,6 @@ def render_panel_centre(left: dict, right: dict, plot_styles: list[str]) -> None
     # When scaling, treat the selected kV as the max for both AUC normalisation and x-axis
     x_axis_max = float(tube_voltage) if scale_axes_with_kv else float(tube_voltage_max)
 
-    # ---- style state (read current) ----
-    y_axis_max = st.session_state.get("y_axis_max", 1.0)
-    scale_axes_with_kv = st.session_state.get("scale_axes_with_kv", False)
-    show_grid = st.session_state.get("show_grid", False)
-    selected_style = st.session_state.get("selected_style", plot_styles[0])
-    selected_colour = st.session_state.get("selected_colour", "royalblue")
-
     # --- track previous axis-control values to know when to reset axes ---
     _prev = st.session_state.get("_axes_prev", {})
     y_axis_max_changed = ("y_axis_max" in _prev) and (_prev["y_axis_max"] != y_axis_max)
@@ -346,7 +340,7 @@ def render_panel_centre(left: dict, right: dict, plot_styles: list[str]) -> None
         st.session_state._first_main_render = False
 
     # ---- controls below ----
-    with st.container(border=True,):
+    with st.container(border=True):
         controls = st.columns([1.8, 1, 1, 1])
         with controls[0]:
             st.slider(
@@ -387,34 +381,6 @@ def render_panel_centre(left: dict, right: dict, plot_styles: list[str]) -> None
     if st.session_state.get("show_secondary_plot", False):
 
         modality = left["modality"]
-
-        # if modality == "General X-ray":
-        #     sid_cm = float(left.get("sid_cm") or left["settings"].get("sid_cm_default", 110.0))
-        #     area_cm2 = float(left.get("field_area_cm2") or left["settings"].get("field_area_cm2_default", 400.0))
-        #     area_max_cm2 = float(left["settings"].get("field_area_cm2_max", area_cm2 if area_cm2>0.0 else 1.0))
-
-        #     kap_fig = build_gxr_kap_3d(
-        #         target_material=right["target_material"],
-        #         energy_base_keV=right["energy_base_array"],
-        #         kv_now=left["tube_voltage"],
-        #         kv_min=left["tube_voltage_min"],
-        #         kv_max=left["tube_voltage_max"],
-        #         mas_now= left["current_time_product"],
-        #         mas_max=(left["tube_current_max"] * left["exposure_time_max"]) / 1000.0,
-        #         mass_atten_1=right["mass_atten_coeff_1"], 
-        #         dens_1=right["filter_1_density"], 
-        #         thick_1_mm=right["filter_1_thickness"],
-        #         mass_atten_2=right["mass_atten_coeff_2"], 
-        #         dens_2=right["filter_2_density"], 
-        #         thick_2_mm=right["filter_2_thickness"],
-        #         mass_atten_3=right["mass_atten_coeff_3"], 
-        #         dens_3=right["filter_3_density"], 
-        #         thick_3_mm=right["filter_3_thickness"],
-        #         field_area_cm2=area_cm2,
-        #         field_area_max_cm2=area_max_cm2,
-        #         sid_cm=sid_cm,
-        #     )
-        #     st.plotly_chart(kap_fig, use_container_width=True, key="gxr-kap-3d", config={"displayModeBar": True})
 
         if modality == "General X-ray":
             sid_cm = float(left.get("sid_cm") or left["settings"].get("sid_cm_default", 110.0))

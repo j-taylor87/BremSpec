@@ -1,6 +1,8 @@
+"""UI option lists (modalities, plot styles/colours) and a named-colour to rgba helper."""
+
 MODALITIES = [
-    "General X-ray", 
-    "Mammography", 
+    "General X-ray",
+    "Mammography",
     "Fluoroscopy",
     "CT"
 ]

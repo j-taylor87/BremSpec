@@ -1,0 +1,12 @@
+[project]
+name = "bremspec"
+version = "0.1.0"
+description = "Interactive Bremsstrahlung X-ray spectrum visualiser built with Streamlit."
+readme = "README.md"
+requires-python = ">=3.9"
+
+[tool.ruff]
+line-length = 100
+
+[tool.black]
+line-length = 100

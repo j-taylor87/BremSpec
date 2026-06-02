@@ -1,4 +1,5 @@
 # panel_left.py
+"""Left panel: modality selection and technique-factor (kV/mA/ms) input controls."""
 
 import streamlit as st
 from utils.modality_settings import get_modality_settings

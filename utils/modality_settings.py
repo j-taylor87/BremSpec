@@ -6,7 +6,7 @@
 import streamlit as st
 
 @st.fragment
-def get_modality_settings(modality):
+def get_modality_settings(modality: str) -> dict:
     if modality == "General X-ray":
         return {
             "tube_voltage_max": 150.0,

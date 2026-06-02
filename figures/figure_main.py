@@ -1,4 +1,5 @@
 # figure.py
+"""Builds the main Plotly spectrum figure with overlays (peaks, HVL, transmission, scatter)."""
 import numpy as np
 import streamlit as st
 import plotly.graph_objects as go

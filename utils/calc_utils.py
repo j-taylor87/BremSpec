@@ -1,15 +1,17 @@
+"""Numeric core: Kramers' law spectrum, attenuation/transmission, and beam-quality metrics."""
+
 import numpy as np
 from scipy.constants import speed_of_light
 from scipy.interpolate import interp1d
 from scipy.optimize import brentq
 
 def add_characteristic_peaks(
-    target_material,
-    energy,
-    energy_flux_normalised_filtered,
-    tube_voltage,
+    target_material: str,
+    energy: np.ndarray,
+    energy_flux_normalised_filtered: np.ndarray,
+    tube_voltage: float,
     peak_gain: float = 1.0,  # 1.0 = original heights; e.g. 1.6 makes all peaks 60% taller
-):
+) -> tuple[np.ndarray, np.ndarray, list]:
     """
     Integrate characteristic X-ray peaks into an existing normalised Bremsstrahlung spectrum.
 
@@ -152,11 +154,11 @@ def add_characteristic_peaks(
 
     return energy_combined, flux_combined, annotations_output
 
-def calculate_auc_percentage(energy_flux_normalised_filtered,
-                             energy_valid,
-                             energy_lower_bound,
-                             energy_upper_bound,
-                             tube_voltage_max):
+def calculate_auc_percentage(energy_flux_normalised_filtered: np.ndarray,
+                             energy_valid: np.ndarray,
+                             energy_lower_bound: float,
+                             energy_upper_bound: float,
+                             tube_voltage_max: float) -> float:
     """
     Compute AUC% of the normalised, filtered spectrum over [energy_lower_bound, energy_upper_bound].
     The reference (100%) is the area of the max-technique, unfiltered triangular Kramers spectrum
@@ -227,7 +229,7 @@ def calculate_auc_percentage(energy_flux_normalised_filtered,
     return auc_percentage
 
 
-def calculate_effective_energy_and_hvl(energy_valid, spectrum, mu_en_array, density):
+def calculate_effective_energy_and_hvl(energy_valid: np.ndarray, spectrum: np.ndarray, mu_en_array: np.ndarray, density: float) -> tuple[float, float]:
     """
     Calculate the effective energy (monoenergetic HVL-matched) for a polychromatic X-ray spectrum.
 
@@ -295,7 +297,7 @@ def calculate_effective_energy_and_hvl(energy_valid, spectrum, mu_en_array, dens
     # 6. Return both the effective energy (keV) and the polyenergetic HVL (cm)
     return effective_energy, t_hvl
 
-def calculate_mean_energy(energy_valid, energy_flux_normalised_filtered):
+def calculate_mean_energy(energy_valid: np.ndarray, energy_flux_normalised_filtered: np.ndarray) -> float:
 
     # Calculate the total flux
     total_flux = np.trapezoid(energy_flux_normalised_filtered, energy_valid)
@@ -309,7 +311,7 @@ def calculate_mean_energy(energy_valid, energy_flux_normalised_filtered):
 
     return mean_energy
 
-def calculate_median_energy(energy_valid, energy_flux_normalised_filtered):
+def calculate_median_energy(energy_valid: np.ndarray, energy_flux_normalised_filtered: np.ndarray) -> float | None:
 
     # Guard against an all-zero spectrum (avoids inf/nan flowing into the cumulative normalisation)
     total_flux = np.trapezoid(energy_flux_normalised_filtered, energy_valid)
@@ -333,7 +335,7 @@ def calculate_median_energy(energy_valid, energy_flux_normalised_filtered):
         # Handle the case where no median is found
         return None  # Return None when median is not found
     
-def calculate_peak_energy(energy_valid, energy_flux_normalised_filtered):
+def calculate_peak_energy(energy_valid: np.ndarray, energy_flux_normalised_filtered: np.ndarray) -> float:
     """
     Calculate the energy corresponding to the highest energy flux.
 
@@ -352,76 +354,19 @@ def calculate_peak_energy(energy_valid, energy_flux_normalised_filtered):
     
     return peak_energy
 
-# def kramers_law(target_material, energy, tube_voltage, tube_voltage_max, tube_voltage_min,
-#                 tube_current=None, tube_current_max=None,
-#                 exposure_time=None, exposure_time_max=None,
-#                 current_time_product=None, current_time_product_max=None):
-
-#     # ----- target Z -----
-#     if   target_material == "W (Z=74)": Z = 74
-#     elif target_material == "Rh (Z=45)": Z = 45
-#     elif target_material == "Mo (Z=42)": Z = 42
-#     else:  # safe default
-#         Z = 74
-
-#     k_l = 1.0
-#     energy = np.asarray(energy, float)
-#     tube_voltage = float(tube_voltage)
-#     energy_valid = energy[energy <= tube_voltage]
-
-#     # ----- choose mode safely -----
-#     auto_requested   = (current_time_product is not None)
-#     manual_requested = (tube_current is not None) and (exposure_time is not None)
-
-#     if not auto_requested and not manual_requested:
-#         # Fallback so legacy callers don’t crash: assume 1 mAs auto
-#         current_time_product = 1.0
-#         current_time_product_max = 1.0
-#         auto_requested = True
-
-#     # ----- compute energy flux -----
-#     if auto_requested:
-#         current_time_product_mAs     = float(current_time_product)
-#         current_time_product_max_mAs = float(current_time_product_max) if current_time_product_max is not None else current_time_product_mAs
-
-#         energy_flux = (
-#             (k_l * Z * current_time_product_mAs) / (2.0 * np.pi * speed_of_light)
-#         ) * (tube_voltage - energy_valid)
-
-#         energy_flux_max = (
-#             (k_l * Z * current_time_product_max_mAs) / (2.0 * np.pi * speed_of_light)
-#         ) * (float(tube_voltage_max) - energy_valid)
-
-#     else:
-#         tube_current_mA          = float(tube_current)
-#         exposure_time_ms         = float(exposure_time)        # ms (your codebase uses ms)
-#         tube_current_max_mA      = float(tube_current_max)     if tube_current_max  is not None else tube_current_mA
-#         exposure_time_max_ms     = float(exposure_time_max)    if exposure_time_max is not None else exposure_time_ms
-
-#         energy_flux = (
-#             (k_l * Z * tube_current_mA * exposure_time_ms / 1000.0) / (2.0 * np.pi * speed_of_light)
-#         ) * (tube_voltage - energy_valid)
-
-#         energy_flux_max = (
-#             (k_l * Z * tube_current_max_mA * exposure_time_max_ms / 1000.0) / (2.0 * np.pi * speed_of_light)
-#         ) * (float(tube_voltage_max) - energy_valid)
-
-#     # ----- normalise and return -----
-#     denom = float(np.max(energy_flux_max)) if np.size(energy_flux_max) and np.max(energy_flux_max) > 0 else 1.0
-#     energy_flux_normalised = (energy_flux / denom) * (Z / 74.0)  # keep tungsten scaling
-
-#     return energy_valid, energy_flux_normalised
-
-def kramers_law(target_material, energy, tube_voltage, tube_voltage_max, tube_voltage_min,
-                tube_current=None, tube_current_max=None,
-                exposure_time=None, exposure_time_max=None,
-                current_time_product=None, current_time_product_max=None):
+def kramers_law(target_material: str, energy: np.ndarray, tube_voltage: float, tube_voltage_max: float, tube_voltage_min: float,
+                tube_current: float | None = None, tube_current_max: float | None = None,
+                exposure_time: float | None = None, exposure_time_max: float | None = None,
+                current_time_product: float | None = None, current_time_product_max: float | None = None) -> tuple[np.ndarray, np.ndarray]:
     """
     exposure_time is interpreted as **milliseconds** in the manual branch (consistent with your codebase).
     current_time_product is **mAs** in the auto branch.
 
     Normalises the spectrum to the *maximum-technique, unfiltered* case on the same energy grid so that
     a max-kV, max-mAs, no-filter spectrum integrates to 100% in your AUC calculation.
+
+    The 2*pi*c factor in the flux expression is a cosmetic constant: it cancels in the normalisation,
+    so it has no effect on the returned shape.
     """
 
     # ----- target Z -----
@@ -494,7 +439,7 @@ def kramers_law(target_material, energy, tube_voltage, tube_voltage_max, tube_vo
     return energy_valid, energy_flux_normalised
 
 
-def relative_attenuation_mass_coeff(energy, density, filter_thickness, mass_atten_coeff, tube_voltage):
+def relative_attenuation_mass_coeff(energy: np.ndarray, density: float, filter_thickness: float, mass_atten_coeff: np.ndarray, tube_voltage: float) -> tuple[np.ndarray, np.ndarray]:
     """
     Calculate the relative attenuation of radiation through a material based on its mass attenuation coefficient.
 
@@ -527,10 +472,10 @@ def relative_attenuation_mass_coeff(energy, density, filter_thickness, mass_atte
     return mass_atten_coeff_valid, attenuation_relative
 
 def calculate_compton_scatter_spectrum(
-    energy_valid, energy_flux, angle_deg,
-    scatter_mass_atten, scatter_density, scatter_thickness,
-    scatter_energy_base
-):
+    energy_valid: np.ndarray, energy_flux: np.ndarray, angle_deg: float,
+    scatter_mass_atten: np.ndarray, scatter_density: float, scatter_thickness: float,
+    scatter_energy_base: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
     """
     Calculate the Compton scatter spectrum at a given angle.
     """

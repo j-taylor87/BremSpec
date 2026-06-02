@@ -1,9 +1,12 @@
+"""Filter-material selection widgets and cached loading of NIST mass attenuation data."""
+
 import streamlit as st
 import pandas as pd
+import numpy as np
 import os
 
 @st.cache_data
-def load_data(data_dir, file_name):
+def load_data(data_dir: str, file_name: str) -> tuple[np.ndarray, np.ndarray]:
     """
     Loads the interpolated mass attenuation coefficients from a CSV file.
 
@@ -219,7 +222,7 @@ def select_attenuation(filter_number, filter_material_selection, data_dir, modal
     elif filter_material_selection == "Breast Tissue (Zeff~7.88)":
         density = 1.02  # g/cm^3
         st.markdown(f"<span style='color:{colour};'>Material {filter_number} Thickness (mm) - Breast Tissue</span>", unsafe_allow_html=True)
-        filter_thickness = st.slider(f"Material {filter_number}  Thickness (mm) - Breast Tissue", 
+        filter_thickness = st.slider(f"Material {filter_number} Thickness (mm) - Breast Tissue",
                                      min_value=0.0, 
                                      max_value=80.0, 
                                      step=0.1, 
@@ -231,7 +234,7 @@ def select_attenuation(filter_number, filter_material_selection, data_dir, modal
     elif filter_material_selection == "Adipose Tissue (Zeff~6.44)":
         density = 0.9  # g/cm^3
         st.markdown(f"<span style='color:{colour};'>Material {filter_number} Thickness (mm) - Adipose Tissue</span>", unsafe_allow_html=True)
-        filter_thickness = st.slider(f"Material {filter_number}  Thickness (mm) - Adipose Tissue", 
+        filter_thickness = st.slider(f"Material {filter_number} Thickness (mm) - Adipose Tissue", 
                                      min_value=0.0, 
                                      max_value=100.0, 
                                      step=0.1, 
@@ -260,7 +263,5 @@ def select_attenuation(filter_number, filter_material_selection, data_dir, modal
     # Load data using the cached function
     energy_base_array, mass_atten_coeff_cm2_g = load_data(data_dir, file_name)
     selected_filter = filter_material_selection
-    # print(file_name)
-    # print(mass_atten_coeff_cm2_g)
 
     return energy_base_array, mass_atten_coeff_cm2_g, selected_filter, density, filter_thickness
